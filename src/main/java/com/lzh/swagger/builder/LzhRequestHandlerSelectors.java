@@ -13,24 +13,17 @@ import springfox.documentation.RequestHandler;
  */
 public class LzhRequestHandlerSelectors {
     public LzhRequestHandlerSelectors() {
+        // TODO document why this constructor is empty
     }
 
     public static Predicate<RequestHandler> basePackage(final String basePackage) {
-        return new Predicate<RequestHandler>() {
-            @Override
-            public boolean apply(RequestHandler input) {
-                return (Boolean)LzhRequestHandlerSelectors.declaringClass(input).transform(LzhRequestHandlerSelectors.handlerPackage(basePackage)).or(true);
-            }
-        };
+        return input -> (Boolean)LzhRequestHandlerSelectors.declaringClass(input).transform(LzhRequestHandlerSelectors.handlerPackage(basePackage)).or(true);
     }
 
     private static Function<Class<?>, Boolean> handlerPackage(final String basePackage) {
-        return new Function<Class<?>, Boolean>() {
-            @Override
-            public Boolean apply(Class<?> input) {
-                AntPathMatcher antPathMatcher = new AntPathMatcher();
-                return antPathMatcher.match(basePackage, ClassUtils.getPackageName(input));
-            }
+        return input -> {
+            AntPathMatcher antPathMatcher = new AntPathMatcher();
+            return antPathMatcher.match(basePackage, ClassUtils.getPackageName(input));
         };
     }
 

@@ -50,6 +50,7 @@ public class LzhSwaggerConfig implements BeanFactoryAware, InitializingBean {
     private SwaggerProperties swaggerProperties;
 
     public LzhSwaggerConfig() {
+        // TODO document why this constructor is empty
     }
 
     @Bean
@@ -60,12 +61,10 @@ public class LzhSwaggerConfig implements BeanFactoryAware, InitializingBean {
 
     public void creatDockets() {
         if (this.swaggerProperties.getEnabled()) {
-            if (this.swaggerProperties.getDocket().size() == 0) {
+            if (this.swaggerProperties.getDocket().isEmpty()) {
                 this.createDocket(new DocketInfo(), this.swaggerProperties.getHost(), "default");
             } else {
-                this.swaggerProperties.getDocket().entrySet().stream().forEach((entry) -> {
-                    this.createDocket((DocketInfo)entry.getValue(), this.swaggerProperties.getHost(), (String)entry.getKey());
-                });
+                this.swaggerProperties.getDocket().forEach((key, value) -> this.createDocket(value, this.swaggerProperties.getHost(), key));
             }
         }
     }
@@ -76,52 +75,63 @@ public class LzhSwaggerConfig implements BeanFactoryAware, InitializingBean {
             docketInfo.getBasePath().add("/**");
         }
 
-        List<Predicate<String>> basePath = new ArrayList();
-        Iterator var6 = docketInfo.getBasePath().iterator();
+        List<Predicate<String>> basePath = new ArrayList<>();
 
-        while(var6.hasNext()) {
-            String path = (String)var6.next();
+        for (String path : docketInfo.getBasePath()) {
             basePath.add(PathSelectors.ant(path));
         }
 
-        List<Predicate<String>> excludePath = new ArrayList();
-        Iterator var10 = docketInfo.getExcludePath().iterator();
+        List<Predicate<String>> excludePath = new ArrayList<>();
 
-        while(var10.hasNext()) {
-            String path = (String)var10.next();
+        for (String path : docketInfo.getExcludePath()) {
             excludePath.add(PathSelectors.ant(path));
         }
 
-        Docket docket = (new Docket(DocumentationType.SWAGGER_2)).host(host).groupName(groupName).apiInfo(apiInfo).useDefaultResponseMessages(false).produces(new HashSet(Arrays.asList("application/json"))).securitySchemes(this.securitySchemes()).globalOperationParameters(this.buildGlobalOperationParametersFromSwaggerProperties(docketInfo.getGlobalOperationParameters())).select().apis(StringUtils.isEmpty(docketInfo.getBasePackage()) ? RequestHandlerSelectors.withMethodAnnotation(ApiOperation.class) : LzhRequestHandlerSelectors.basePackage(docketInfo.getBasePackage())).paths(Predicates.and(Predicates.not(Predicates.or(excludePath)), Predicates.or(basePath))).build();
+        Docket docket = (new Docket(DocumentationType.SWAGGER_2))
+                .host(host)
+                .groupName(groupName)
+                .apiInfo(apiInfo)
+                .useDefaultResponseMessages(false)
+                .produces(new HashSet<>(Collections.singletonList("application/json")))
+                .securitySchemes(this.securitySchemes())
+                .globalOperationParameters(this.buildGlobalOperationParametersFromSwaggerProperties(docketInfo.getGlobalOperationParameters()))
+                .select()
+                .apis(StringUtils.isEmpty(docketInfo.getBasePackage()) ? RequestHandlerSelectors.withMethodAnnotation(ApiOperation.class) : LzhRequestHandlerSelectors.basePackage(docketInfo.getBasePackage()))
+                .paths(Predicates.and(Predicates.not(Predicates.or(excludePath)), Predicates.or(basePath)))
+                .build();
         ConfigurableBeanFactory configurableBeanFactory = (ConfigurableBeanFactory)this.beanFactory;
         configurableBeanFactory.registerSingleton(groupName, docket);
         return docket;
     }
 
     private ApiInfo getApiInfo(DocketInfo docketInfo) {
-        ApiInfo apiInfo = (new ApiInfoBuilder()).title(docketInfo.getTitle()).description(docketInfo.getDesc()).version(docketInfo.getVersion()).license(docketInfo.getLicense()).licenseUrl(docketInfo.getLicenseUrl()).contact(new Contact(docketInfo.getContact().getName(), docketInfo.getContact().getUrl(), docketInfo.getContact().getEmail())).termsOfServiceUrl(docketInfo.getTermsOfServiceUrl()).build();
-        return apiInfo;
+        return (new ApiInfoBuilder())
+                .title(docketInfo.getTitle())
+                .description(docketInfo.getDesc())
+                .version(docketInfo.getVersion())
+                .license(docketInfo.getLicense())
+                .licenseUrl(docketInfo.getLicenseUrl())
+                .contact(new Contact(docketInfo.getContact().getName(), docketInfo.getContact().getUrl(), docketInfo.getContact().getEmail())).termsOfServiceUrl(docketInfo.getTermsOfServiceUrl())
+                .build();
     }
 
     private List<Parameter> buildGlobalOperationParametersFromSwaggerProperties(List<GlobalOperationParameter> globalOperationParameters) {
         List<Parameter> parameters = Lists.newArrayList();
-        if (Objects.isNull(globalOperationParameters)) {
-            return parameters;
-        } else {
-            Iterator var3 = globalOperationParameters.iterator();
-
-            while(var3.hasNext()) {
-                GlobalOperationParameter globalOperationParameter = (GlobalOperationParameter)var3.next();
-                parameters.add((new ParameterBuilder()).name(globalOperationParameter.getName()).description(globalOperationParameter.getDesc()).modelRef(new ModelRef(globalOperationParameter.getModelRef())).parameterType(globalOperationParameter.getParameterType()).required(globalOperationParameter.getRequire()).build());
+        if (Objects.nonNull(globalOperationParameters)) {
+            for (GlobalOperationParameter globalOperationParameter : globalOperationParameters) {
+                parameters.add((new ParameterBuilder())
+                        .name(globalOperationParameter.getName())
+                        .description(globalOperationParameter.getDesc())
+                        .modelRef(new ModelRef(globalOperationParameter.getModelRef())).parameterType(globalOperationParameter.getParameterType()).required(globalOperationParameter.getRequire())
+                        .build());
             }
-
-            return parameters;
         }
+        return parameters;
     }
 
     private List<ApiKey> securitySchemes() {
-        List<ApiKey> apiKeys = new ArrayList(1);
-        ApiKey apiKey = new ApiKey("Authorization", "Authorization", "header");
+        List<ApiKey> apiKeys = new ArrayList<>(1);
+        ApiKey apiKey = new ApiKey(AUTH_KEY, AUTH_KEY, "header");
         apiKeys.add(apiKey);
         return apiKeys;
     }
@@ -132,7 +142,7 @@ public class LzhSwaggerConfig implements BeanFactoryAware, InitializingBean {
     }
 
     @Override
-    public void afterPropertiesSet() throws Exception {
+    public void afterPropertiesSet() {
         this.creatDockets();
     }
 }
